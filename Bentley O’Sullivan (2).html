@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bentley O’Sullivan</title>
+<meta name="claude:search" content="Personal portfolio for Bentley O’Sullivan with a dark grid look, grey and lime green. Pages: home, My Projects linking to stormfront.tech and bluewater.codes, and an ILCA 7 sailing page with specs and a line art drawing of the dinghy. Similar to a developer or sailor personal site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#121314; --panel:#1a1c1d; --line:#2d3032; --grid:rgba(40,150,205,.10); --grid-major:rgba(40,150,205,.2);
+  --ink:#e9ebec; --muted:#8b9296; --lime:#b8ff3c; --on-lime:#121314;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px); background:var(--bg)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; background:transparent; color:var(--ink);
+  font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:1.0625rem; line-height:1.6; min-height:100vh; display:flex; flex-direction:column;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background-image:linear-gradient(var(--grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--grid-major) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:224px 224px,224px 224px,56px 56px,56px 56px;
+  -webkit-mask-image:radial-gradient(ellipse at 70% 20%,#000 0%,rgba(0,0,0,.35) 75%);
+  mask-image:radial-gradient(ellipse at 70% 20%,#000 0%,rgba(0,0,0,.35) 75%);
+}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--lime); outline-offset:3px}
+::selection{background:var(--lime); color:var(--on-lime)}
+
+header{display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;
+  padding:1.25rem clamp(1.25rem,5vw,4rem); border-bottom:1px solid var(--line)}
+.mark{font-weight:800; font-stretch:125%; text-decoration:none; letter-spacing:-.01em}
+.mark i{display:inline-block; width:.6em; height:.6em; background:var(--lime); margin-right:.55em}
+nav{display:flex; gap:1.75rem; flex-wrap:wrap}
+nav a{text-decoration:none; color:var(--muted); padding:.25rem 0; border-bottom:2px solid transparent}
+nav a:hover{color:var(--ink)}
+nav a[aria-current="page"]{color:var(--lime); border-bottom-color:var(--lime)}
+
+main{flex:1; width:100%; max-width:80rem; margin:0 auto; padding:clamp(2.5rem,7vw,5.5rem) clamp(1.25rem,5vw,4rem)}
+.page[hidden]{display:none}
+
+h1{font-weight:900; font-stretch:125%; line-height:.9; letter-spacing:-.045em; margin:0 0 1.75rem;
+  font-size:clamp(2.6rem,10vw,8rem); overflow-wrap:anywhere}
+h1 .dot{color:var(--lime)}
+.fit{font-size:clamp(2.4rem,10vw,6rem); overflow-wrap:normal; white-space:nowrap}
+.fit>span{display:block; width:max-content}
+.hero>div{min-width:0}
+h2{font-size:clamp(1.5rem,3.4vw,2.25rem); font-weight:800; font-stretch:112%; letter-spacing:-.02em; line-height:1.1; margin:0 0 1rem}
+.lede{font-size:clamp(1.15rem,2.4vw,1.5rem); line-height:1.4; max-width:36ch; margin:0 0 2.25rem; color:var(--ink)}
+p{max-width:62ch; margin:0 0 1rem; color:#c5cacd}
+
+.hero{display:grid; gap:2.5rem; grid-template-columns:1fr; align-items:center}
+@media (min-width:960px){.hero{grid-template-columns:1.25fr .75fr}}
+.hero .boat{max-width:20rem; width:100%; justify-self:center; padding:1.25rem; border:1px solid var(--line)}
+.btn{display:inline-block; text-decoration:none; font-weight:700; background:var(--lime); color:var(--on-lime);
+  padding:.85rem 1.5rem; border:2px solid var(--lime)}
+.btn:hover{background:transparent; color:var(--lime)}
+.btn.ghost{background:transparent; color:var(--ink); border-color:var(--line); margin-left:.5rem}
+.btn.ghost:hover{border-color:var(--lime); color:var(--lime)}
+
+.block{margin-top:clamp(3rem,7vw,5.5rem); padding-top:2rem; border-top:1px solid var(--line);
+  display:grid; gap:1.5rem; grid-template-columns:1fr}
+@media (min-width:760px){.block{grid-template-columns:14rem 1fr}}
+.block>h2{font-size:1rem; font-stretch:100%; font-weight:600; color:var(--muted); letter-spacing:0; margin:0}
+
+.tiles{display:grid; gap:1rem; grid-template-columns:1fr}
+@media (min-width:700px){.tiles{grid-template-columns:1fr 1fr}}
+.tile{display:flex; flex-direction:column; justify-content:space-between; gap:3rem; min-height:12rem;
+  padding:1.5rem; background:var(--panel); border:1px solid var(--line); text-decoration:none}
+.tile b{font-size:clamp(1.6rem,3.6vw,2.4rem); font-weight:800; font-stretch:115%; letter-spacing:-.03em; line-height:1.05}
+.tile span{color:var(--muted)}
+.tile:hover{border-color:var(--lime)}
+.tile:hover span{color:var(--lime)}
+
+.list{border-top:1px solid var(--line); margin:0; padding:0; list-style:none}
+.list li{border-bottom:1px solid var(--line)}
+.proj{display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap;
+  padding:2.25rem .5rem; text-decoration:none}
+.proj .name{font-size:clamp(2rem,7vw,4.5rem); font-weight:900; font-stretch:125%; letter-spacing:-.04em; line-height:1}
+.proj .tld{color:var(--muted); font-weight:400}
+.proj .go{color:var(--muted)}
+.proj:hover{background:var(--panel)}
+.proj:hover .tld,.proj:hover .go{color:var(--lime)}
+
+.sail{display:grid; gap:2.5rem; grid-template-columns:1fr; align-items:start}
+@media (min-width:900px){.sail{grid-template-columns:1.1fr .9fr}}
+.sail .boat{width:100%; max-width:30rem; justify-self:center; padding:1.5rem; border:1px solid var(--line)}
+.specs{margin:2rem 0 0; border-top:1px solid var(--line)}
+.specs div{display:flex; justify-content:space-between; gap:1rem; padding:.85rem 0; border-bottom:1px solid var(--line)}
+.specs dt{color:var(--muted)}
+.specs dd{margin:0; font-weight:700}
+
+.boat{color:#fff; display:block;
+  background-color:var(--panel)}
+.boat *{vector-effect:non-scaling-stroke}
+
+footer{padding:1.5rem clamp(1.25rem,5vw,4rem); border-top:1px solid var(--line); color:var(--muted); font-size:.9rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ilca" viewBox="185 15 630 975">
+    <defs><clipPath id="win"><path d="M422 726Q460 690 520 689L580 700Q605 712 606 738L560 735Q470 745 422 726Z"/></clipPath></defs>
+    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <!-- sail outline -->
+      <g stroke-width="1.3">
+        <path d="M438 32C395 150 360 330 350 480C345 580 348 680 360 742"/>
+        <path d="M447 30L735 742"/>
+        <path d="M376 744C480 756 640 760 735 742"/>
+        <path d="M444 42C405 160 372 330 362 480C358 580 360 680 368 738" opacity=".5"/>
+        <!-- seams -->
+        <path d="M372 416L430 408L497 398"/>
+        <path d="M372 440L700 715M366 522L690 728M366 598L685 733M380 674L680 738"/>
+        <path d="M430 408L690 695M497 398L705 700M560 395L722 715"/>
+        <path d="M440 62L430 408M458 62L464 230L494 398M470 66L560 395"/>
+        <path d="M430 70Q440 130 494 134"/>
+        <!-- battens -->
+        <path d="M474 222Q474 206 492 207L548 208L555 211L548 214L496 224Q478 230 474 222Z"/>
+        <path d="M514 393Q512 378 532 380L610 378L624 381L610 387L536 403Q516 406 514 393Z"/>
+        <path d="M560 582Q558 568 578 570L668 565L686 567L668 573L582 592Q562 596 560 582Z"/>
+        <!-- corner patches -->
+        <path d="M356 742Q352 680 378 658Q405 668 410 700Q412 722 395 745"/>
+        <path d="M666 742Q666 670 696 640Q726 680 734 742"/>
+        <!-- window -->
+        <path d="M422 726Q460 690 520 689L580 700Q605 712 606 738L560 735Q470 745 422 726Z"/>
+        <g clip-path="url(#win)" opacity=".6"><path d="M400 760L540 650M420 760L560 650M440 760L580 650M460 760L600 650M480 760L620 650M500 760L640 650M520 760L660 650M380 740L520 630M400 700L520 780M420 700L540 780M440 700L560 780M460 700L580 780M480 700L600 780M500 700L620 780M520 700L640 780" stroke-width=".8"/></g>
+        <!-- telltales -->
+        <circle cx="458" cy="318" r="3"/><circle cx="457" cy="471" r="3"/><circle cx="439" cy="533" r="3"/><circle cx="433" cy="650" r="3"/>
+        <path d="M461 318Q474 316 478 326M460 471Q473 469 477 479M442 533Q455 531 459 541M436 650Q449 648 453 658" stroke-width="1"/>
+        <path d="M382 706h14v12h-14zM434 26h14v6h-14z"/>
+      </g>
+      <!-- rig -->
+      <g stroke-width="3">
+        <path d="M355 742V836M370 742V834"/>
+        <g stroke-width="1.6"><path d="M352 836H373"/><path d="M350 826Q362 833 375 826"/><path d="M370 750H384V768H370"/><path d="M370 792H380"/><path d="M386 712C378 730 377 748 372 772"/><circle cx="386" cy="712" r="3"/><path d="M388 766H406V773H388"/><path d="M736 768L404 766" stroke-dasharray="2 5" opacity=".6"/></g>
+        <path d="M375 756L735 762V776L375 766Z"/>
+        <path d="M368 806L413 766M381 813L425 774M413 766L425 774M368 806L381 813"/>
+        <path d="M518 776V846"/><circle cx="518" cy="776" r="4"/>
+        <g stroke-width="1.6"><path d="M515 846C560 856 600 856 650 846"/><circle cx="515" cy="848" r="4"/><circle cx="650" cy="846" r="4"/><path d="M650 846L690 790L735 782" opacity=".8"/><path d="M735 838C700 858 610 862 520 852" opacity=".7"/></g>
+        <path d="M727 778L734 832M739 777L742 830"/><circle cx="735" cy="838" r="5"/>
+      </g>
+      <!-- hull and foils -->
+      <g stroke-width="3">
+        <path d="M195 830L470 840L760 852"/>
+        <path d="M195 830Q192 836 200 838L243 878"/>
+        <path d="M243 878C300 892 600 894 760 884"/>
+        <path d="M760 852V884"/>
+        <path d="M205 837L468 847L634 848M634 844L738 851" stroke-width="2"/>
+        <g stroke-width="1.6"><circle cx="214" cy="836" r="4"/><path d="M214 836Q260 850 330 846"/><path d="M214 848L243 878" opacity=".6"/><path d="M630 862Q680 868 740 866" opacity=".6"/><path d="M300 846H320M345 847H365" stroke-width="2.4"/><circle cx="745" cy="872" r="3.5"/><path d="M280 852C350 864 450 870 610 864" opacity=".6"/></g>
+        <path d="M150 904q18 -8 36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0" stroke-width="1.2" stroke-dasharray="3 6" opacity=".4"/>
+        <path d="M460 890L482 965Q484 972 492 973L528 974L505 890"/>
+        <g stroke-width="1.5"><path d="M474 925Q490 919 508 925M470 905Q488 899 505 905" opacity=".7"/><path d="M481 962L526 965" opacity=".6"/><path d="M432 842V852M474 842V853"/></g>
+        <path d="M762 848L781 848L787 866L806 947L777 943L762 886"/>
+        <g stroke-width="1.8"><path d="M766 848H792"/><circle cx="772" cy="866" r="3"/><circle cx="778" cy="905" r="3"/><path d="M788 850L652 838"/><path d="M652 838L596 796"/><circle cx="652" cy="838" r="4"/></g>
+      </g>
+    </g>
+    <text x="416" y="284" font-size="40" font-weight="900" font-style="italic" textLength="104" lengthAdjust="spacingAndGlyphs" fill="currentColor" opacity=".85">ILCA</text><path d="M410 275L526 270" stroke="currentColor" stroke-width=".8" opacity=".7"/>
+    <text x="414" y="482" font-size="58" font-weight="800" textLength="190" lengthAdjust="spacingAndGlyphs" fill="currentColor">209560</text>
+    <text x="526" y="670" font-size="58" font-weight="800" textLength="142" lengthAdjust="spacingAndGlyphs" fill="currentColor">AUS</text>
+    <text x="646" y="876" font-size="17" font-weight="800" font-style="italic" textLength="38" lengthAdjust="spacingAndGlyphs" fill="currentColor" opacity=".7">ILCA</text>
+  </symbol>
+</svg>
+
+<header>
+  <a class="mark" href="#home"><i></i>Bentley O’Sullivan</a>
+  <nav aria-label="Main">
+    <a href="#home" data-page="home">Home</a>
+    <a href="#projects" data-page="projects">My Projects</a>
+    <a href="#sailing" data-page="sailing">Sailing</a>
+  </nav>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section class="page" id="page-home">
+    <div class="hero">
+      <div>
+        <h1 id="name" class="fit"><span>Bentley</span><span>O’Sullivan<span class="dot">.</span></span></h1>
+        <p class="lede">I build websites and software, and I sail an ILCA 7.</p>
+        <a class="btn" href="#projects">See my projects</a><a class="btn ghost" href="#sailing">Sailing</a>
+      </div>
+      <svg class="boat" viewBox="0 0 630 975" role="img" aria-label="Line art of an ILCA 7 dinghy"><use href="#ilca"/></svg>
+    </div>
+
+    <div class="block">
+      <h2>About me</h2>
+      <div>
+        <p>Hi, I’m Bentley. I like turning ideas into things people can actually use, from first sketch to live site.</p>
+        <p>Away from the keyboard I’m out on the water, racing and training in a single-handed dinghy.</p>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2>Explore</h2>
+      <div class="tiles">
+        <a class="tile" href="#projects"><b>My Projects</b><span>stormfront.tech and bluewater.codes</span></a>
+        <a class="tile" href="#sailing"><b>Sailing</b><span>The ILCA 7 and what it’s like to sail</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROJECTS -->
+  <section class="page" id="page-projects" hidden>
+    <h1>My Projects<span class="dot">.</span></h1>
+    <p class="lede">Things I’ve built and put online. Select one to visit it.</p>
+    <ul class="list">
+      <li><a class="proj" href="https://stormfront.tech" target="_blank" rel="noopener noreferrer">
+        <span class="name">stormfront<span class="tld">.tech</span></span><span class="go">Visit stormfront.tech</span></a></li>
+      <li><a class="proj" href="https://bluewater.codes" target="_blank" rel="noopener noreferrer">
+        <span class="name">bluewater<span class="tld">.codes</span></span><span class="go">Visit bluewater.codes</span></a></li>
+    </ul>
+  </section>
+
+  <!-- SAILING -->
+  <section class="page" id="page-sailing" hidden>
+    <h1>ILCA 7<span class="dot">.</span></h1>
+    <div class="sail">
+      <div>
+        <p class="lede">One sail, one sailor, no shortcuts.</p>
+        <p>The ILCA 7 is the full-size rig of the single-handed dinghy formerly known as the Laser, and it’s the men’s one-person dinghy at the Olympics. There’s no jib, no spinnaker and no trapeze, so speed comes down to sail trim, reading the water and how hard you can hike.</p>
+        <p>It’s simple on paper and very hard to master, which is exactly why I like it.</p>
+        <dl class="specs">
+          <div><dt>Length overall</dt><dd>4.23 m</dd></div>
+          <div><dt>Beam</dt><dd>1.37 m</dd></div>
+          <div><dt>Sail area</dt><dd>7.06 m²</dd></div>
+          <div><dt>Hull weight</dt><dd>59 kg</dd></div>
+          <div><dt>Ideal sailor weight</dt><dd>75–90 kg</dd></div>
+          <div><dt>Crew</dt><dd>1</dd></div>
+        </dl>
+      </div>
+      <svg class="boat" viewBox="0 0 630 975" role="img" aria-label="Line art of an ILCA 7 dinghy"><use href="#ilca"/></svg>
+    </div>
+  </section>
+</main>
+
+<footer>© <span id="yr">2026</span> Bentley O’Sullivan</footer>
+
+<script>
+(function(){
+  var ids=['home','projects','sailing'], pages={};
+  ids.forEach(function(k){pages[k]=document.getElementById('page-'+k)});
+  var links=document.querySelectorAll('nav a[data-page]');
+  function fitName(){
+    var h=document.getElementById('name'); if(!h) return;
+    var w=h.parentElement.clientWidth; if(!w) return;
+    h.style.fontSize='100px';
+    var m=0;
+    for(var i=0;i<h.children.length;i++) m=Math.max(m,h.children[i].offsetWidth);
+    if(!m) return;
+    var s=Math.min(100*w/m*0.99, window.innerHeight*0.24);
+    h.style.fontSize=Math.max(s,24)+'px';
+  }
+  var titles={home:'',projects:'My Projects – ',sailing:'Sailing – '};
+  function route(){
+    var h=(location.hash||'#home').slice(1);
+    if(!pages[h]) h='home';
+    ids.forEach(function(k){pages[k].hidden=(k!==h)});
+    links.forEach(function(a){
+      if(a.dataset.page===h) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    });
+    document.title=titles[h]+'Bentley O’Sullivan';
+    fitName();
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',route);
+  document.getElementById('yr').textContent=new Date().getFullYear();
+  window.addEventListener('resize',fitName);
+  if(window.ResizeObserver){var lw=0; new ResizeObserver(function(e){var w=e[0].contentRect.width; if(w!==lw){lw=w; fitName();}}).observe(document.querySelector('.hero>div'));}
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(fitName);}
+  route();
+})();
+</script>
+</body>
+</html>
