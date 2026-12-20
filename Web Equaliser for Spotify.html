@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Web Equaliser for Spotify</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#14171a;--muted:#5d6670;--accent:#1db954;--line:#d9dde2;--bar:#1db954;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1114;--card:#1a1d21;--text:#eceff2;--muted:#9aa3ad;--line:#2b3037;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1114;--card:#1a1d21;--text:#eceff2;--muted:#9aa3ad;--line:#2b3037;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:0 0 4px}
+p{margin:6px 0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+ol{margin:6px 0 0;padding-left:20px;color:var(--muted)}
+button,select{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#04200d;font-weight:600}
+button.danger{border-color:#d9534f;color:#d9534f}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#status{margin-left:auto;font-size:.9rem;color:var(--muted)}
+#status.on{color:var(--accent);font-weight:600}
+canvas{width:100%;height:110px;display:block;border-radius:10px;background:var(--bg)}
+.bands{display:flex;justify-content:space-between;gap:4px;overflow-x:auto;padding:6px 0}
+.band{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:44px;flex:1}
+.band input{writing-mode:vertical-lr;direction:rtl;width:28px;height:170px;accent-color:var(--accent);margin:0}
+.band small{color:var(--muted);font-size:.75rem}
+.band output{font-size:.78rem;font-variant-numeric:tabular-nums}
+.pre{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+.pre input{flex:1;accent-color:var(--accent)}
+#msg{color:#d9534f;margin-top:10px;display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Web Equaliser for Spotify</h1>
+<p>Spotify's web player has no equaliser, so this page captures that tab's sound, shapes it with a 10-band EQ and plays it back. Nothing to install.</p>
+
+<div class="card">
+<strong>How to use (Chrome or Edge on Windows 11)</strong>
+<ol>
+<li>Open <b>open.spotify.com</b> in another tab and start a song.</li>
+<li>Come back here and press <b>Start</b>.</li>
+<li>Pick the <b>Chrome/Edge Tab</b> option, choose your Spotify tab and tick <b>Also share tab audio</b>.</li>
+<li>Leave Spotify playing in its tab. Its own sound is muted and you hear it through the EQ here.</li>
+</ol>
+<p>Keep this tab open. Use headphones or keep the volume moderate, because boosting bands makes things louder.</p>
+</div>
+
+<div class="card">
+<div class="row">
+<button class="primary" id="start">Start</button>
+<button class="danger" id="stop" disabled>Stop</button>
+<select id="preset" aria-label="Preset"></select>
+<button id="reset">Reset</button>
+<span id="status">Not running</span>
+</div>
+<div id="msg"></div>
+</div>
+
+<div class="card">
+<canvas id="viz" width="800" height="220"></canvas>
+</div>
+
+<div class="card">
+<div class="bands" id="bands"></div>
+<div class="row" style="margin-top:12px">
+<label class="pre">Preamp <input type="range" id="pre" min="-12" max="12" step="0.5" value="0"><output id="preOut">0 dB</output></label>
+<label class="row"><input type="checkbox" id="lim" checked> Limiter (stops clipping)</label>
+</div>
+</div>
+</main>
+
+<script>
+const FREQS=[32,64,125,250,500,1000,2000,4000,8000,16000];
+const LABELS=['32','64','125','250','500','1k','2k','4k','8k','16k'];
+const PRESETS={
+ 'Flat':[0,0,0,0,0,0,0,0,0,0],
+ 'Bass boost':[7,6,4,2,0,0,0,0,0,0],
+ 'Treble boost':[0,0,0,0,0,0,2,4,6,7],
+ 'Vocal':[-2,-2,-1,1,3,4,3,1,0,-1],
+ 'Rock':[5,4,2,0,-1,-1,1,3,4,5],
+ 'Pop':[-1,1,3,4,3,0,-1,-1,1,2],
+ 'Electronic':[6,5,2,0,-2,1,0,2,5,6],
+ 'Acoustic':[3,3,2,1,2,2,3,3,2,1],
+ 'Late night':[-4,-2,0,1,2,2,1,0,-2,-4]
+};
+const $=id=>document.getElementById(id);
+let ctx,src,pre,filters=[],comp,analyser,stream,raf,limOn=true;
+const gains=Array(10).fill(0);
+
+// build UI
+const presetSel=$('preset');
+Object.keys(PRESETS).forEach(n=>{const o=document.createElement('option');o.textContent=n;presetSel.appendChild(o)});
+const sliders=[],outs=[];
+FREQS.forEach((f,i)=>{
+ const d=document.createElement('div');d.className='band';
+ d.innerHTML='<output>0</output><input type="range" min="-12" max="12" step="0.5" value="0" aria-label="'+LABELS[i]+' Hz"><small>'+LABELS[i]+'</small>';
+ const s=d.querySelector('input'),o=d.querySelector('output');
+ s.addEventListener('input',()=>{setBand(i,+s.value);presetSel.value=''});
+ sliders.push(s);outs.push(o);$('bands').appendChild(d);
+});
+function fmt(v){return (v>0?'+':'')+v}
+function setBand(i,v){
+ gains[i]=v;outs[i].textContent=fmt(v);sliders[i].value=v;
+ if(filters[i])filters[i].gain.setTargetAtTime(v,ctx.currentTime,0.01);
+ save();
+}
+function applyPreset(name){PRESETS[name].forEach((v,i)=>setBand(i,v))}
+presetSel.addEventListener('change',()=>applyPreset(presetSel.value));
+$('reset').addEventListener('click',()=>{presetSel.value='Flat';applyPreset('Flat');setPre(0)});
+function setPre(v){
+ $('pre').value=v;$('preOut').textContent=v+' dB';
+ if(pre)pre.gain.setTargetAtTime(Math.pow(10,v/20),ctx.currentTime,0.01);
+ save();
+}
+$('pre').addEventListener('input',e=>setPre(+e.target.value));
+$('lim').addEventListener('change',e=>{limOn=e.target.checked;if(ctx)wire();save()});
+
+function save(){try{localStorage.setItem('eq',JSON.stringify({g:gains,p:+$('pre').value,l:limOn}))}catch(e){}}
+try{
+ const s=JSON.parse(localStorage.getItem('eq')||'null');
+ if(s){s.g.forEach((v,i)=>setBand(i,v));setPre(s.p||0);limOn=s.l!==false;$('lim').checked=limOn;presetSel.value=''}
+ else presetSel.value='Flat';
+}catch(e){presetSel.value='Flat'}
+
+function setStatus(t,on){const s=$('status');s.textContent=t;s.className=on?'on':''}
+function showMsg(t){const m=$('msg');m.textContent=t;m.style.display=t?'block':'none'}
+
+function wire(){
+ // re-connect the tail of the chain depending on limiter setting
+ try{filters[9].disconnect()}catch(e){}
+ try{comp.disconnect()}catch(e){}
+ if(limOn){filters[9].connect(comp);comp.connect(analyser)}else{filters[9].connect(analyser)}
+ try{analyser.disconnect()}catch(e){}
+ analyser.connect(ctx.destination);
+}
+
+$('start').addEventListener('click',async()=>{
+ showMsg('');
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){
+  showMsg('This browser can\u2019t capture tab audio. Please use Chrome or Edge on desktop.');return;
+ }
+ try{
+  stream=await navigator.mediaDevices.getDisplayMedia({
+   video:true,
+   audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:true},
+   selfBrowserSurface:'exclude',systemAudio:'exclude'
+  });
+ }catch(e){
+  showMsg('Capture was cancelled or blocked ('+(e.name||'error')+'). If it keeps failing, download this page and open the saved file in Chrome or Edge.');return;
+ }
+ if(!stream.getAudioTracks().length){
+  stream.getTracks().forEach(t=>t.stop());
+  showMsg('No audio was shared. Press Start again, choose the Spotify tab and tick \u201CAlso share tab audio\u201D.');return;
+ }
+ ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
+ src=ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+ pre=ctx.createGain();pre.gain.value=Math.pow(10,(+$('pre').value)/20);
+ filters=FREQS.map((f,i)=>{
+  const b=ctx.createBiquadFilter();
+  b.type=i===0?'lowshelf':i===9?'highshelf':'peaking';
+  b.frequency.value=f;b.Q.value=1.1;b.gain.value=gains[i];return b;
+ });
+ comp=ctx.createDynamicsCompressor();
+ comp.threshold.value=-3;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=0.003;comp.release.value=0.12;
+ analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0.8;
+ src.connect(pre);pre.connect(filters[0]);
+ for(let i=0;i<9;i++)filters[i].connect(filters[i+1]);
+ wire();
+ stream.getAudioTracks()[0].addEventListener('ended',stop);
+ stream.getVideoTracks().forEach(t=>t.addEventListener('ended',stop));
+ $('start').disabled=true;$('stop').disabled=false;
+ setStatus('Equaliser running',true);
+ draw();
+});
+
+function stop(){
+ cancelAnimationFrame(raf);
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ if(ctx)ctx.close();
+ ctx=null;filters=[];pre=null;stream=null;
+ $('start').disabled=false;$('stop').disabled=true;
+ setStatus('Not running',false);
+}
+$('stop').addEventListener('click',stop);
+
+function draw(){
+ const c=$('viz'),g=c.getContext('2d'),W=c.width,H=c.height;
+ const data=new Uint8Array(analyser.frequencyBinCount);
+ const col=getComputedStyle(document.documentElement).getPropertyValue('--bar').trim()||'#1db954';
+ const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+ const bars=64;
+ (function loop(){
+  if(!ctx)return;
+  raf=requestAnimationFrame(loop);
+  analyser.getByteFrequencyData(data);
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.fillStyle=col;
+  const bw=W/bars;
+  for(let i=0;i<bars;i++){
+   const idx=Math.floor(Math.pow(i/bars,2)*data.length*0.7)+1;
+   const h=data[idx]/255*H;
+   g.fillRect(i*bw+1,H-h,bw-2,h);
+  }
+ })();
+}
+</script>
+<script src="site.js" data-page="Equaliser · V1"></script>
+</body>
+</html>

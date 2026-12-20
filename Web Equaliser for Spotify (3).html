@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Web Equaliser for Spotify</title>
+<style>
+:root{--bg:#eef0f3;--card:#fff;--text:#14171a;--muted:#5d6670;--accent:#1db954;--accent2:#7be3a0;--line:#d6dbe1;--track:#e3e7ec;--glow:0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0d0f12;--card:#181b20;--text:#eceff2;--muted:#9aa3ad;--line:#2a2f36;--track:#262b32;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 500px at 50% -10%,color-mix(in srgb,var(--accent) 18%,transparent),transparent),var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",sans-serif;line-height:1.45;min-height:100vh}
+main{max-width:980px;margin:0 auto;padding:22px 16px 48px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+h1{font-size:1.6rem;margin:0;letter-spacing:-.02em}
+h1 span{color:var(--accent)}
+p,.hint{color:var(--muted);margin:4px 0;font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select,input[type=color]{font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px;cursor:pointer}
+input[type=color]{padding:2px;width:44px;height:38px}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;color:#04200d;font-weight:700}
+button.danger{border-color:#e5605b;color:#e5605b}
+button:disabled{opacity:.45;cursor:default}
+.pill{margin-left:auto;font-size:.85rem;padding:6px 12px;border-radius:99px;background:var(--track);color:var(--muted)}
+.pill.on{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent);font-weight:600}
+canvas{width:100%;height:150px;display:block;border-radius:12px;background:var(--bg)}
+#msg{color:#e5605b;margin-top:10px;display:none}
+details summary{cursor:pointer;font-weight:600}
+.guide{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:.92rem}
+/* sliders */
+#bands{display:flex;justify-content:space-between;gap:6px;overflow-x:auto;padding:8px 2px 2px}
+.band{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;min-width:38px}
+.band output{font-size:.76rem;font-variant-numeric:tabular-nums;color:var(--text)}
+.band small{font-size:.72rem;color:var(--muted)}
+.sl{position:relative;height:var(--h,190px);width:var(--w,10px);border-radius:99px;background:var(--track);touch-action:none;cursor:ns-resize;outline:none}
+.sl:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.sl::after{content:"";position:absolute;left:-30%;right:-30%;top:50%;height:1px;background:var(--line);pointer-events:none}
+.fill{position:absolute;left:0;right:0;border-radius:99px;background:linear-gradient(to top,var(--accent),var(--accent2))}
+.th{position:absolute;left:50%;width:calc(var(--w,10px) + 12px);height:calc(var(--w,10px) + 12px);transform:translate(-50%,50%);border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.35),0 0 calc(var(--glow)*16px) var(--accent)}
+.glow .fill{box-shadow:0 0 14px var(--accent)}
+.s-bar .sl{border-radius:6px}.s-bar .fill{border-radius:6px}
+.s-bar .th{width:calc(100% + 8px);height:4px;border:0;border-radius:2px;background:#fff}
+.s-led .sl{background:none}
+.s-led .fill{border-radius:0;-webkit-mask:repeating-linear-gradient(to top,#000 0 6px,transparent 6px 9px);mask:repeating-linear-gradient(to top,#000 0 6px,transparent 6px 9px)}
+.s-led .sl::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to top,var(--track) 0 6px,transparent 6px 9px)}
+.s-led .th{width:calc(100% + 10px);height:3px;border:0;border-radius:2px;background:#fff;box-shadow:none}
+.s-pill .sl{border-radius:14px}.s-pill .fill{border-radius:14px;opacity:.55}
+.s-pill .th{width:calc(var(--w,10px) + 16px);height:22px;border-radius:12px;border-width:2px}
+.s-line .sl{width:3px!important}.s-line .fill{width:3px}
+.nolabel .band small,.novals .band output{visibility:hidden}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 18px;margin-top:12px}
+.opts label{display:flex;flex-direction:column;gap:5px;font-size:.84rem;color:var(--muted)}
+.opts label.chk{flex-direction:row;align-items:center;gap:8px}
+.opts input[type=range]{accent-color:var(--accent);width:100%}
+.opts select{width:100%}
+.opts output{color:var(--text);font-variant-numeric:tabular-nums}
+.sec{cursor:pointer;display:block;user-select:none}.sec::after{content:"\25BE";float:right;color:var(--muted)}.col>.sec::after{content:"\25B8"}.col>:not(.sec){display:none}
+.pq{padding:10px 0;border-top:1px solid var(--line)}
+textarea{font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:10px;width:100%}
+button.on{background:var(--accent);color:#04200d;border-color:var(--accent)}
+.meter{height:8px;border-radius:99px;background:var(--track);overflow:hidden;margin-top:10px}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2))}.meter i.clip{background:#e5605b}
+input[type=text]{font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px;min-width:180px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw.act{border-color:var(--text)}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <h1>Web <span>Equaliser</span> for Spotify</h1>
+ <span class="pill" id="status">Not running</span><button id="colAll">Collapse sections</button>
+</header>
+<p>Captures your Spotify tab&rsquo;s sound, shapes it with the EQ and plays it back. Nothing to install.</p>
+
+<div class="card">
+ <div class="row">
+  <button class="primary" id="start">Start</button>
+  <button class="danger" id="stop" disabled>Stop</button>
+  <select id="preset" aria-label="Preset"></select>
+  <button id="reset">Reset</button>
+ </div>
+ <div id="msg"></div>
+ <details style="margin-top:12px"><summary>How to connect (Chrome or Edge)</summary>
+ <ol class="guide"><li>Play a song at open.spotify.com in another tab.</li><li>Press <b>Start</b> here, pick the <b>Tab</b> option, choose the Spotify tab and tick <b>Also share tab audio</b>.</li><li>Keep both tabs open. Use the Windows volume to change loudness.</li></ol></details>
+</div>
+
+<div class="card"><canvas id="viz" width="900" height="300"></canvas><div class="meter" title="Output peak (red means clipping)"><i id="meter"></i></div></div>
+
+<div class="card">
+ <div id="bands"></div>
+ <div class="row" style="margin-top:14px">
+  <label class="row" style="flex:1;min-width:230px;gap:10px">Preamp <input type="range" id="pre" min="-12" max="12" step="0.5" value="0" style="flex:1;accent-color:var(--accent)"><output id="preOut" style="min-width:52px">0 dB</output></label>
+  <label class="row"><input type="checkbox" id="lim" checked> Limiter</label>
+ </div>
+</div>
+
+<div class="card">
+ <strong>Look and feel</strong>
+ <div class="opts">
+  <label>Theme<div class="swatches" id="themes"></div></label>
+  <label>Accent colour<input type="color" id="accent" value="#1db954"></label>
+  <label>Slider style<select id="sstyle"><option value="s-line">Classic</option><option value="s-bar">Bar</option><option value="s-led">LED segments</option><option value="s-pill">Pill</option></select></label>
+  <label>Visualiser<select id="vstyle"><option value="bars">Bars</option><option value="mirror">Mirror</option><option value="wave">Smooth wave</option><option value="off">Off</option></select></label>
+  <label>Slider height <input type="range" id="sh" min="110" max="320" value="190"></label>
+  <label>Slider thickness <input type="range" id="sw" min="4" max="34" value="10"></label>
+  <label class="chk"><input type="checkbox" id="glow"> Glow effect</label>
+  <label class="chk"><input type="checkbox" id="curve" checked> Show EQ curve over visualiser</label>
+  <label class="chk"><input type="checkbox" id="showlab" checked> Show frequency labels</label>
+  <label class="chk"><input type="checkbox" id="showval" checked> Show dB values</label>
+ </div>
+</div>
+
+<div class="card">
+ <strong>Equaliser options</strong>
+ <div class="opts">
+  <label>Number of bands<select id="nb"><option value="5">5 bands</option><option value="10" selected>10 bands</option><option value="15">15 bands</option></select></label>
+  <label>Gain range<select id="range"><option value="6">&plusmn;6 dB</option><option value="12" selected>&plusmn;12 dB</option><option value="18">&plusmn;18 dB</option></select></label>
+  <label>Step<select id="step"><option value="0.1">0.1 dB</option><option value="0.5" selected>0.5 dB</option><option value="1">1 dB</option></select></label>
+  <label>Band width (Q) <input type="range" id="q" min="0.4" max="3" step="0.1" value="1.1"></label>
+  <label class="chk"><input type="checkbox" id="link"> Link neighbouring bands</label>
+ </div>
+ <p class="hint">Tip: double-click a slider to reset it, or use the mouse wheel or arrow keys for fine changes.</p>
+</div>
+<div class="card">
+ <strong>Sound</strong>
+ <div class="opts">
+  <label>Output volume <output id="volOut"></output><input type="range" id="vol" min="-24" max="6" step="0.5"></label>
+  <label>Stereo balance <output id="balOut"></output><input type="range" id="bal" min="-1" max="1" step="0.05"></label>
+  <label>Limiter threshold <output id="thrOut"></output><input type="range" id="thr" min="-18" max="0" step="0.5"></label>
+  <label class="chk"><input type="checkbox" id="bypass"> Bypass EQ to compare (or press B)</label>
+  <label class="chk"><input type="checkbox" id="mono"> Mono output</label>
+ </div>
+ <div class="row" style="margin-top:14px"><input type="text" id="cname" placeholder="Name your preset" maxlength="24"><button id="csave">Save preset</button><select id="cust" aria-label="Custom presets"></select><button id="cdel">Delete</button></div>
+</div>
+<div class="card">
+ <strong>Tone, filters and stereo</strong>
+ <div class="opts">
+  <label>Bass <output id="bassOut"></output><input type="range" id="bass" min="-12" max="12" step="0.5"></label>
+  <label>Treble <output id="trebOut"></output><input type="range" id="treb" min="-12" max="12" step="0.5"></label>
+  <label>Stereo width <output id="widOut"></output><input type="range" id="wid" min="0" max="2" step="0.05"></label>
+  <label class="chk"><input type="checkbox" id="swap"> Swap left and right</label>
+  <label class="chk"><input type="checkbox" id="loud"> Loudness compensation (for quiet listening)</label>
+  <label>Loudness amount <output id="lamtOut"></output><input type="range" id="lamt" min="0" max="12" step="0.5"></label>
+  <label class="chk"><input type="checkbox" id="hpOn"> Rumble filter (high-pass)</label>
+  <label>Cut below <output id="hpOut"></output><input type="range" id="hp" min="20" max="300" step="5"></label>
+  <label class="chk"><input type="checkbox" id="lpOn"> Hiss filter (low-pass)</label>
+  <label>Cut above <output id="lpOut"></output><input type="range" id="lp" min="4000" max="20000" step="250"></label>
+ </div>
+</div>
+<div class="card">
+ <strong>Compressor</strong>
+ <div class="opts">
+  <label class="chk"><input type="checkbox" id="dyn"> Enable compressor</label>
+  <label>Threshold <output id="dthOut"></output><input type="range" id="dth" min="-60" max="0" step="1"></label>
+  <label>Ratio <output id="drOut"></output><input type="range" id="dr" min="1" max="20" step="0.5"></label>
+  <label>Attack <output id="daOut"></output><input type="range" id="da" min="1" max="100" step="1"></label>
+  <label>Release <output id="drelOut"></output><input type="range" id="drel" min="20" max="1000" step="10"></label>
+  <label>Knee <output id="dkOut"></output><input type="range" id="dk" min="0" max="40" step="1"></label>
+  <label>Make-up gain <output id="dmkOut"></output><input type="range" id="dmk" min="0" max="18" step="0.5"></label>
+ </div>
+</div>
+<div class="card">
+ <strong>Reverb</strong>
+ <div class="opts">
+  <label class="chk"><input type="checkbox" id="rv"> Enable reverb</label>
+  <label>Room type<select id="rvpre"><option value="">Custom</option><option>Small room</option><option>Studio</option><option>Hall</option><option>Cathedral</option><option>Plate</option></select></label>
+  <label>Mix <output id="rvmOut"></output><input type="range" id="rvm" min="0" max="1" step="0.01"></label>
+  <label>Size (tail length) <output id="rvsOut"></output><input type="range" id="rvs" min="0.2" max="6" step="0.1"></label>
+  <label>Decay curve <output id="rvdOut"></output><input type="range" id="rvd" min="1" max="6" step="0.1"></label>
+  <label>Brightness <output id="rvfOut"></output><input type="range" id="rvf" min="1000" max="16000" step="250"></label>
+  <label>Pre-delay <output id="rvpOut"></output><input type="range" id="rvp" min="0" max="200" step="1"></label>
+ </div>
+</div>
+<div class="card">
+ <strong>Parametric EQ (4 bands)</strong>
+ <div id="pqBox"></div>
+</div>
+<div class="card">
+ <strong>Saturation, delay and channel</strong>
+ <div class="opts">
+  <label>Saturation drive <output id="drvOut"></output><input type="range" id="drv" min="0" max="1" step="0.01"></label>
+  <label>Saturation mix <output id="satmOut"></output><input type="range" id="satm" min="0" max="1" step="0.01"></label>
+  <label class="chk"><input type="checkbox" id="dl"> Enable delay (echo)</label>
+  <label>Delay time <output id="dltOut"></output><input type="range" id="dlt" min="20" max="1000" step="5"></label>
+  <label>Feedback <output id="dlfOut"></output><input type="range" id="dlf" min="0" max="0.9" step="0.01"></label>
+  <label>Echo tone <output id="dlcOut"></output><input type="range" id="dlc" min="500" max="12000" step="100"></label>
+  <label>Delay mix <output id="dlmOut"></output><input type="range" id="dlm" min="0" max="1" step="0.01"></label>
+  <label class="chk"><input type="checkbox" id="invL"> Invert left polarity</label>
+  <label class="chk"><input type="checkbox" id="invR"> Invert right polarity</label>
+  <label class="chk"><input type="checkbox" id="mute"> Mute output</label>
+  <label>Level L<div class="meter"><i id="mL"></i></div></label>
+  <label>Level R<div class="meter"><i id="mR"></i></div></label>
+ </div>
+</div>
+<div class="card">
+ <strong>Headphones, test signals and sleep timer</strong>
+ <div class="opts">
+  <label class="chk"><input type="checkbox" id="cf"> Headphone crossfeed</label>
+  <label>Crossfeed amount <output id="cfaOut"></output><input type="range" id="cfa" min="0" max="0.6" step="0.01"></label>
+  <label>Crossfeed cutoff <output id="cffOut"></output><input type="range" id="cff" min="300" max="2000" step="50"></label>
+  <label>Test signal<select id="gen"><option value="">Off</option><option value="sine">Sine tone</option><option value="white">White noise</option><option value="pink">Pink noise</option></select></label>
+  <label>Tone frequency <output id="gfqOut"></output><input type="range" id="gfq" min="0" max="1000" value="333"></label>
+  <label>Test level <output id="glvOut"></output><input type="range" id="glv" min="-60" max="-6" step="1" value="-30"></label>
+  <label>Sleep timer<select id="slMin"><option value="0">Off</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">90 minutes</option></select></label>
+  <div class="row"><button id="slGo">Start timer</button><button id="slStop">Cancel</button><span class="hint" id="slInfo"></span></div>
+ </div>
+</div>
+<div class="card">
+ <strong>Curve tools and A/B compare</strong>
+ <div class="row" style="margin-top:12px"><button id="tInv">Invert</button><button id="tSm">Smooth</button><button id="tRnd">Randomise</button><span class="hint">|</span><button id="abA">A</button><button id="abB">B</button></div>
+ <p class="hint">Set up a curve on A, press B and tweak a second one, then flip between them to compare.</p>
+</div>
+<div class="card">
+ <strong>Settings backup</strong>
+ <div class="opts">
+  <label style="grid-column:1/-1">Settings text<textarea id="exp" rows="4" placeholder="Press Copy settings, or paste saved settings here"></textarea></label>
+  <div class="row"><button id="expCopy">Copy settings</button><button id="expApply">Apply pasted settings</button><button id="resetAll">Reset everything</button></div>
+ </div>
+</div>
+<div class="card">
+ <strong>Performance</strong>
+ <div class="opts">
+  <label>Visualiser frame rate<select id="fps"><option value="15">15 fps (lightest)</option><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
+  <label>Analyser detail<select id="fft"><option value="512">Low</option><option value="1024">Medium</option><option value="2048">High</option></select></label>
+  <label>Visualiser smoothing<input type="range" id="smooth" min="0" max="0.95" step="0.05"></label>
+  <label class="chk"><input type="checkbox" id="low"> Low-power mode (no live spectrum)</label>
+ </div>
+ <p class="hint">The visualiser pauses when this tab is hidden and only redraws when needed. Audio keeps running.
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id),root=document.documentElement;
+const F={5:[60,250,1000,4000,12000],10:[32,64,125,250,500,1000,2000,4000,8000,16000],15:[25,40,63,100,160,250,400,630,1000,1600,2500,4000,6300,10000,16000]};
+const P10={'Flat':[0,0,0,0,0,0,0,0,0,0],'Bass boost':[7,6,4,2,0,0,0,0,0,0],'Treble boost':[0,0,0,0,0,0,2,4,6,7],'Vocal':[-2,-2,-1,1,3,4,3,1,0,-1],'Rock':[5,4,2,0,-1,-1,1,3,4,5],'Pop':[-1,1,3,4,3,0,-1,-1,1,2],'Electronic':[6,5,2,0,-2,1,0,2,5,6],'Acoustic':[3,3,2,1,2,2,3,3,2,1],'Late night':[-4,-2,0,1,2,2,1,0,-2,-4]};
+const THEMES={Auto:null,Spotify:{bg:'#0d0f12',card:'#181b20',text:'#eceff2',muted:'#9aa3ad',line:'#2a2f36',track:'#262b32',a:'#1db954',dark:1},Neon:{bg:'#0a0612',card:'#150d24',text:'#f4eaff',muted:'#a893c9',line:'#2d1f4a',track:'#241a3b',a:'#d946ef',dark:1},Sunset:{bg:'#140b0b',card:'#221413',text:'#fff1e8',muted:'#c4a597',line:'#3d2623',track:'#32201e',a:'#ff7a45',dark:1},Ocean:{bg:'#07131c',card:'#0e2230',text:'#e6f6ff',muted:'#8fb4c8',line:'#1b3a4d',track:'#173244',a:'#22b8e8',dark:1},Light:{bg:'#eef0f3',card:'#ffffff',text:'#14171a',muted:'#5d6670',line:'#d6dbe1',track:'#e3e7ec',a:'#1db954'}};
+const S={cf:false,cfa:.3,cff:700,pq:[{on:false,t:'lowshelf',f:80,g:0,q:.9},{on:false,t:'peaking',f:400,g:0,q:1.2},{on:false,t:'peaking',f:2500,g:0,q:1.2},{on:false,t:'highshelf',f:9000,g:0,q:.9}],drv:0,satm:.5,dl:false,dlt:350,dlf:.35,dlc:6000,dlm:.25,invL:false,invR:false,mute:false,rv:false,rvm:.25,rvs:2,rvd:2.5,rvf:8000,rvp:20,dyn:false,dth:-24,dr:3,da:10,drel:200,dk:12,dmk:0,ab:{A:null,B:null},cur:'A',hpOn:false,hp:30,lpOn:false,lp:16000,bass:0,treb:0,loud:false,lamt:6,wid:1,swap:false,vol:0,bal:0,mono:false,bypass:false,thr:-3,fps:60,smooth:.8,fft:2048,low:false,custom:{},nb:10,range:12,step:.5,q:1.1,link:false,theme:'Spotify',accent:'#1db954',sstyle:'s-line',vstyle:'bars',sh:190,sw:10,glow:false,curve:true,showlab:true,showval:true,pre:0,lim:true,g:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem('eq2')||'{}'))}catch(e){}
+function save(){try{localStorage.setItem('eq2',JSON.stringify(S))}catch(e){}}
+const freqs=()=>F[S.nb];
+const lab=f=>f>=1000?(f/1000)+'k':''+f;
+function interp(fr,vals,f){const l=Math.log(f);if(f<=fr[0])return vals[0];for(let i=1;i<fr.length;i++)if(f<=fr[i]){const a=Math.log(fr[i-1]),b=Math.log(fr[i]);return vals[i-1]+(vals[i]-vals[i-1])*(l-a)/(b-a)}return vals[vals.length-1]}
+const rs=(vals,from,to)=>to.map(f=>Math.round(interp(from,vals,f)*2)/2);
+const clamp=v=>Math.max(-S.range,Math.min(S.range,v));
+if(S.g.length!==S.nb)S.g=Array(S.nb).fill(0);
+
+let ctx,pre,filters=[],comp,an,outG,pan,stream,raf,hp,lp,bs,ts,ldl,ldh,wsplit,wmerge,wg,cmp2,mk,rvPre,rvDamp,rvConv,rvWet,rvDry,pq,sdry,swet,drvG,shp,dl,dfl,dfb,dwet,msp,anL,anR,cfs,cfm,cfl,cfd,cfg,gSrc,gG;
+const bandsEl=$('bands'),outs=[],fills=[],ths=[];
+function buildBands(){
+ bandsEl.innerHTML='';outs.length=fills.length=ths.length=0;
+ freqs().forEach((f,i)=>{
+  const d=document.createElement('div');d.className='band';
+  d.innerHTML='<output></output><div class="sl" tabindex="0" role="slider" aria-label="'+lab(f)+' Hz"><div class="fill"></div><div class="th"></div></div><small>'+lab(f)+'</small>';
+  const sl=d.querySelector('.sl');outs.push(d.querySelector('output'));fills.push(sl.querySelector('.fill'));ths.push(sl.querySelector('.th'));
+  const fromY=e=>{const r=sl.getBoundingClientRect();let p=1-(e.clientY-r.top)/r.height;p=Math.max(0,Math.min(1,p));return Math.round((p*2*S.range-S.range)/S.step)*S.step};
+  sl.addEventListener('pointerdown',e=>{sl.setPointerCapture(e.pointerId);move(e)});
+  const move=e=>{if(!sl.hasPointerCapture(e.pointerId))return;drag(i,fromY(e))};
+  sl.addEventListener('pointermove',move);
+  sl.addEventListener('dblclick',()=>drag(i,0));
+  sl.addEventListener('wheel',e=>{e.preventDefault();drag(i,clamp(S.g[i]+(e.deltaY<0?1:-1)*S.step))},{passive:false});
+  sl.addEventListener('keydown',e=>{const k={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();drag(i,clamp(S.g[i]+k*S.step))}});
+  bandsEl.appendChild(d);
+ });
+ S.g.forEach((v,i)=>paint(i));
+}
+function drag(i,v){
+ const delta=v-S.g[i];
+ setBand(i,v);
+ if(S.link&&delta){[[i-1,.5],[i+1,.5],[i-2,.2],[i+2,.2]].forEach(([j,k])=>{if(j>=0&&j<S.nb)setBand(j,clamp(Math.round((S.g[j]+delta*k)/S.step)*S.step),1)})}
+ $('preset').value='';save();
+}
+function setBand(i,v,quiet){S.g[i]=v;paint(i);if(filters[i])filters[i].gain.setTargetAtTime(v,ctx.currentTime,.01)}
+function paint(i){
+ dirty=true;const v=S.g[i],p=(v+S.range)/(2*S.range),f=fills[i],t=ths[i];
+ if(!f)return;
+ if(S.sstyle==='s-led'){f.style.bottom='0';f.style.height=p*100+'%'}
+ else{f.style.bottom=Math.min(p,.5)*100+'%';f.style.height=Math.abs(p-.5)*100+'%'}
+ t.style.bottom=p*100+'%';
+ outs[i].textContent=(v>0?'+':'')+v.toFixed(S.step<.5?1:(v%1?1:0));
+ bandsEl.children[i].querySelector('.sl').setAttribute('aria-valuenow',v);
+}
+function applyPreset(n){S.g=rs(P10[n],F[10],freqs()).map(clamp);S.g.forEach((v,i)=>setBand(i,v));save()}
+const ps=$('preset');Object.keys(P10).forEach(n=>ps.add(new Option(n)));
+ps.onchange=()=>applyPreset(ps.value);
+$('reset').onclick=()=>{ps.value='Flat';applyPreset('Flat');setPre(0)};
+function setPre(v){S.pre=v;$('pre').value=v;$('preOut').textContent=v+' dB';if(pre)pre.gain.setTargetAtTime(Math.pow(10,v/20),ctx.currentTime,.01);save()}
+$('pre').oninput=e=>setPre(+e.target.value);
+$('lim').onchange=e=>{S.lim=e.target.checked;if(ctx)wire();save()};
+
+/* look and feel */
+const thEl=$('themes');
+Object.keys(THEMES).forEach(n=>{const b=document.createElement('button');b.className='sw';b.title=n;const t=THEMES[n];b.style.background=t?'linear-gradient(135deg,'+t.card+' 50%,'+t.a+' 50%)':'linear-gradient(135deg,#fff 50%,#0d0f12 50%)';b.onclick=()=>{S.theme=n;if(t)S.accent=t.a;applyLook();save()};b.dataset.n=n;thEl.appendChild(b)});
+function applyLook(){
+ const t=THEMES[S.theme];
+ ['bg','card','text','muted','line','track'].forEach(k=>root.style.removeProperty('--'+k));
+ if(t){root.dataset.theme=t.dark?'dark':'light';root.style.colorScheme=t.dark?'dark':'light';['bg','card','text','muted','line','track'].forEach(k=>root.style.setProperty('--'+k,t[k]))}
+ else{delete root.dataset.theme;root.style.colorScheme=''}
+ root.style.setProperty('--accent',S.accent);
+ root.style.setProperty('--accent2','color-mix(in srgb,'+S.accent+' 55%,#fff)');
+ root.style.setProperty('--h',S.sh+'px');root.style.setProperty('--w',S.sw+'px');
+ C={};$('accent').value=S.accent;
+ bandsEl.className=S.sstyle+(S.glow?' glow':'')+(S.showlab?'':' nolabel')+(S.showval?'':' novals');
+ thEl.querySelectorAll('.sw').forEach(b=>b.classList.toggle('act',b.dataset.n===S.theme));
+ S.g.forEach((v,i)=>paint(i));
+}
+const bind=(id,key,type)=>{const e=$(id);if(type==='chk')e.checked=S[key];else e.value=S[key];e.addEventListener(type==='chk'?'change':'input',()=>{S[key]=type==='chk'?e.checked:type==='num'?+e.value:e.value;applyLook();save()})};
+bind('sstyle','sstyle');bind('vstyle','vstyle');bind('sh','sh','num');bind('sw','sw','num');bind('glow','glow','chk');bind('curve','curve','chk');bind('showlab','showlab','chk');bind('showval','showval','chk');bind('link','link','chk');
+$('accent').oninput=e=>{S.accent=e.target.value;applyLook();save()};
+$('q').value=S.q;$('q').oninput=e=>{S.q=+e.target.value;filters.forEach(f=>f.Q.value=S.q);save()};
+$('step').value=S.step;$('step').onchange=e=>{S.step=+e.target.value;S.g.forEach((v,i)=>paint(i));save()};
+$('range').value=S.range;$('range').onchange=e=>{S.range=+e.target.value;S.g=S.g.map(clamp);S.g.forEach((v,i)=>setBand(i,v));save()};
+$('nb').value=S.nb;$('nb').onchange=e=>{const old=freqs(),oldg=S.g;S.nb=+e.target.value;S.g=rs(oldg,old,freqs());buildBands();if(ctx)buildChain();save()};
+$('lim').checked=S.lim;$('pre').value=S.pre;$('preOut').textContent=S.pre+' dB';
+
+/* audio */
+function buildChain(){
+ filters.forEach(f=>{try{f.disconnect()}catch(e){}});
+ const fr=freqs();
+ filters=fr.map((f,i)=>{const b=ctx.createBiquadFilter();b.type=i===0?'lowshelf':i===fr.length-1?'highshelf':'peaking';b.frequency.value=f;b.Q.value=S.q;b.gain.value=S.g[i];return b});
+ 
+ for(let i=0;i<filters.length-1;i++)filters[i].connect(filters[i+1]);
+ wire();
+}
+function wire(){
+ const last=filters[filters.length-1];
+ try{last.disconnect()}catch(e){}try{comp.disconnect()}catch(e){}try{an.disconnect()}catch(e){}
+ try{outG.disconnect()}catch(e){}try{pan.disconnect()}catch(e){}
+ 
+ try{lp.disconnect()}catch(e){}try{ldh.disconnect()}catch(e){}lp.connect(S.bypass?bs:filters[0]);try{mk.disconnect()}catch(e){}const nx=S.lim?comp:wsplit;if(S.dyn){ldh.connect(cmp2);mk.connect(nx)}else ldh.connect(nx);
+ if(!S.bypass)last.connect(bs);
+ if(S.lim)comp.connect(wsplit);
+ outG.channelCount=S.mono?1:2;outG.channelCountMode=S.mono?'explicit':'max';
+ outG.connect(pan);if(!S.low)pan.connect(msp);pan.connect(S.low?ctx.destination:an);
+ an.connect(ctx.destination);
+}
+const setStatus=(t,on)=>{const s=$('status');s.textContent=t;s.className='pill'+(on?' on':'')};
+const showMsg=t=>{const m=$('msg');m.textContent=t;m.style.display=t?'block':'none'};
+$('start').onclick=async()=>{
+ showMsg('');
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){showMsg('This browser can\u2019t capture tab audio. Please use Chrome or Edge on desktop.');return}
+ try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:true},selfBrowserSurface:'exclude',systemAudio:'exclude'})}
+ catch(e){showMsg('Capture was cancelled or blocked ('+(e.name||'error')+'). If it keeps failing, download this page and open the saved file in Chrome or Edge.');return}
+ if(!stream.getAudioTracks().length){stream.getTracks().forEach(t=>t.stop());showMsg('No audio was shared. Press Start again, choose the Spotify tab and tick \u201CAlso share tab audio\u201D.');return}
+ ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
+ const src=ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+ pre=ctx.createGain();pre.gain.value=Math.pow(10,S.pre/20);
+ comp=ctx.createDynamicsCompressor();comp.threshold.value=S.thr;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=.003;comp.release.value=.12;
+ outG=ctx.createGain();outG.gain.value=Math.pow(10,S.vol/20);pan=ctx.createStereoPanner();pan.pan.value=S.bal;an=ctx.createAnalyser();an.fftSize=S.fft;an.smoothingTimeConstant=S.smooth;
+ hp=ctx.createBiquadFilter();hp.type='highpass';lp=ctx.createBiquadFilter();lp.type='lowpass';
+ bs=ctx.createBiquadFilter();bs.type='lowshelf';bs.frequency.value=120;
+ ts=ctx.createBiquadFilter();ts.type='highshelf';ts.frequency.value=7000;
+ ldl=ctx.createBiquadFilter();ldl.type='lowshelf';ldl.frequency.value=100;
+ ldh=ctx.createBiquadFilter();ldh.type='highshelf';ldh.frequency.value=8000;
+ wsplit=ctx.createChannelSplitter(2);wmerge=ctx.createChannelMerger(2);wg=[0,1,2,3].map(()=>ctx.createGain());
+ pre.connect(hp);hp.connect(lp);pq=[0,1,2,3].map(()=>ctx.createBiquadFilter());bs.connect(ts);ts.connect(pq[0]);pq[0].connect(pq[1]);pq[1].connect(pq[2]);pq[2].connect(pq[3]);pq[3].connect(ldl);sdry=ctx.createGain();swet=ctx.createGain();drvG=ctx.createGain();shp=ctx.createWaveShaper();shp.oversample='4x';ldl.connect(sdry);sdry.connect(ldh);ldl.connect(drvG);drvG.connect(shp);shp.connect(swet);swet.connect(ldh);
+ wsplit.connect(wg[0],0);wsplit.connect(wg[1],0);wsplit.connect(wg[2],1);wsplit.connect(wg[3],1);
+ wg[0].connect(wmerge,0,0);wg[1].connect(wmerge,0,1);wg[2].connect(wmerge,0,0);wg[3].connect(wmerge,0,1);
+ cmp2=ctx.createDynamicsCompressor();mk=ctx.createGain();cmp2.connect(mk);rvPre=ctx.createDelay(.5);rvDamp=ctx.createBiquadFilter();rvDamp.type='lowpass';rvConv=ctx.createConvolver();rvWet=ctx.createGain();rvDry=ctx.createGain();rvOn=false;rvKey='';satKey=-1;dlOn=false;cfOn=false;cfs=ctx.createChannelSplitter(2);cfm=ctx.createChannelMerger(2);cfl=[0,1].map(()=>{const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=700;return f});cfd=[0,1].map(()=>{const d=ctx.createDelay(.01);d.delayTime.value=.0003;return d});cfg=ctx.createGain();cfs.connect(cfl[0],0);cfl[0].connect(cfd[0]);cfd[0].connect(cfm,0,1);cfs.connect(cfl[1],1);cfl[1].connect(cfd[1]);cfd[1].connect(cfm,0,0);cfm.connect(cfg);cfg.connect(outG);dl=ctx.createDelay(2);dfl=ctx.createBiquadFilter();dfl.type='lowpass';dfb=ctx.createGain();dwet=ctx.createGain();dl.connect(dfl);dfl.connect(dfb);dfb.connect(dl);dfl.connect(dwet);dwet.connect(outG);msp=ctx.createChannelSplitter(2);anL=ctx.createAnalyser();anR=ctx.createAnalyser();anL.fftSize=anR.fftSize=256;msp.connect(anL,0);msp.connect(anR,1);
+ wmerge.connect(rvDry);rvDry.connect(outG);rvPre.connect(rvDamp);rvDamp.connect(rvConv);rvConv.connect(rvWet);rvWet.connect(outG);ap();
+ src.connect(pre);buildChain();
+ stream.getTracks().forEach(t=>t.addEventListener('ended',stop));
+ $('start').disabled=true;$('stop').disabled=false;setStatus('Equaliser running',true);
+};
+function stop(){
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ if(ctx)ctx.close();
+ genStop();$('gen').value='';ctx=null;filters=[];pre=null;stream=null;
+ $('start').disabled=false;$('stop').disabled=true;setStatus('Not running',false);
+}
+$('stop').onclick=stop;
+
+/* visualiser */
+const cv=$('viz'),g=cv.getContext('2d');let lastT=0,dirty=true,buf,tb,mt=0;const mel=$('meter');
+let C={};function css(n){return C[n]||(C[n]=getComputedStyle(root).getPropertyValue(n).trim())}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{C={};dirty=true});
+function loop(){
+ raf=requestAnimationFrame(loop);
+ const now=performance.now();
+ if(document.hidden||now-lastT<1000/S.fps-2)return;
+ if((!an||S.low)&&!dirty)return;
+ lastT=now;dirty=false;
+ if(an&&!S.low){if(!tb||tb.length!==an.fftSize)tb=new Float32Array(an.fftSize);an.getFloatTimeDomainData(tb);let m=0;for(let i=0;i<tb.length;i+=4){const v=Math.abs(tb[i]);if(v>m)m=v}mt=Math.max(m,mt*.9);mel.style.width=Math.min(100,mt*100)+'%';mel.className=mt>=.99?'clip':''}
+ if(anL&&!S.low){pbL=pbL||new Float32Array(256);pbR=pbR||new Float32Array(256);anL.getFloatTimeDomainData(pbL);anR.getFloatTimeDomainData(pbR);let a=0,b=0;for(let i=0;i<256;i++){const x=Math.abs(pbL[i]),y=Math.abs(pbR[i]);if(x>a)a=x;if(y>b)b=y}mL=Math.max(a,mL*.9);mR=Math.max(b,mR*.9);mLe.style.width=Math.min(100,mL*100)+'%';mRe.style.width=Math.min(100,mR*100)+'%';mLe.className=mL>=.99?'clip':'';mRe.className=mR>=.99?'clip':''}
+ const W=cv.width,H=cv.height,acc=css('--accent');
+ g.clearRect(0,0,W,H);
+ g.strokeStyle=css('--line');g.lineWidth=1;g.globalAlpha=.6;
+ for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,H*i/4);g.lineTo(W,H*i/4);g.stroke()}
+ g.globalAlpha=1;
+ if(an&&!S.low&&S.vstyle!=='off'){
+  const nb=72;if(!buf||buf.length!==an.frequencyBinCount)buf=new Uint8Array(an.frequencyBinCount);const d=buf;an.getByteFrequencyData(d);
+  const v=[];for(let i=0;i<nb;i++){const a=Math.floor(Math.pow(i/nb,2)*d.length*.7),b=Math.max(a+1,Math.floor(Math.pow((i+1)/nb,2)*d.length*.7));let m=0;for(let k=a;k<b;k++)m=Math.max(m,d[k]);v.push(m/255)}
+  const gr=C.gr||(C.gr=(()=>{const q=g.createLinearGradient(0,H,0,0);q.addColorStop(0,acc);q.addColorStop(1,css('--accent2'));return q})());g.fillStyle=gr;g.strokeStyle=gr;
+  const bw=W/nb;
+  if(S.vstyle==='bars')v.forEach((x,i)=>{g.fillRect(i*bw+2,H-x*H,bw-4,x*H)});
+  else if(S.vstyle==='mirror')v.forEach((x,i)=>{const h=x*H/2;g.fillRect(i*bw+2,H/2-h,bw-4,h*2)});
+  else{g.lineWidth=3;g.beginPath();v.forEach((x,i)=>{const X=i*bw+bw/2,Y=H-x*H;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();g.lineTo(W,H);g.lineTo(0,H);g.globalAlpha=.2;g.fill();g.globalAlpha=1}
+ }
+ if(S.curve){
+  const fr=freqs(),lo=Math.log(20),hi=Math.log(20000);
+  g.strokeStyle=css('--text');g.lineWidth=2.5;g.beginPath();
+  for(let x=0;x<=W;x+=4){const f=Math.exp(lo+(hi-lo)*x/W),y=H/2-interp(fr,S.g,f)/S.range*H*.42;x?g.lineTo(x,y):g.moveTo(x,y)}
+  g.stroke();
+ }
+}
+function ap(){
+ if(!ctx)return;
+ const t=ctx.currentTime;
+ outG.gain.setTargetAtTime(S.mute?0:Math.pow(10,S.vol/20),t,.02);pan.pan.setTargetAtTime(S.bal,t,.02);comp.threshold.setTargetAtTime(S.thr,t,.02);an.smoothingTimeConstant=S.smooth;ap2(t);
+}
+const fdb=v=>(v>0?'+':'')+v+' dB';
+function bindS(id,key,out,f){const e=$(id);e.value=S[key];const sh=()=>{if(out)$(out).textContent=f(S[key])};sh();e.oninput=()=>{S[key]=+e.value;sh();ap();save()}}
+bindS('vol','vol','volOut',fdb);bindS('bal','bal','balOut',v=>v===0?'Centre':(v<0?'L ':'R ')+Math.round(Math.abs(v)*100)+'%');bindS('thr','thr','thrOut',fdb);bindS('smooth','smooth');
+$('fps').value=S.fps;$('fps').onchange=e=>{S.fps=+e.target.value;save()};
+$('fft').value=S.fft;$('fft').onchange=e=>{S.fft=+e.target.value;if(an)an.fftSize=S.fft;buf=null;save()};
+const bindC=(id,key,fn)=>{const e=$(id);e.checked=S[key];e.onchange=()=>{S[key]=e.checked;if(fn)fn();save()}};
+bindC('mono','mono',()=>{if(ctx)wire()});bindC('bypass','bypass',()=>{if(ctx)wire()});bindC('low','low',()=>{if(ctx)wire();dirty=true});
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;if(e.key==='b'||e.key==='B'){S.bypass=!S.bypass;$('bypass').checked=S.bypass;if(ctx)wire();save()}else if(e.key==='m'||e.key==='M'){S.mute=!S.mute;$('mute').checked=S.mute;if(ctx)ap();save()}else if(/^[1-9]$/.test(e.key)){const n=Object.keys(P10)[+e.key-1];if(n){ps.value=n;applyPreset(n)}}});
+const cs=$('cust');
+function fillCust(){cs.innerHTML='<option value="">Custom presets</option>';Object.keys(S.custom).forEach(n=>cs.add(new Option(n)))}
+fillCust();
+$('csave').onclick=()=>{const n=$('cname').value.trim().slice(0,24);if(!n)return;S.custom[n]={g:S.g.slice(),f:freqs().slice(),pre:S.pre};fillCust();cs.value=n;save()};
+cs.onchange=()=>{const c=S.custom[cs.value];if(!c)return;S.g=rs(c.g,c.f,freqs()).map(clamp);S.g.forEach((v,i)=>setBand(i,v));setPre(c.pre||0);ps.value='';save()};
+$('cdel').onclick=()=>{if(S.custom[cs.value]){delete S.custom[cs.value];fillCust();save()}};
+function ap2(t){
+ const T=(p,v)=>p.setTargetAtTime(v,t,.02);
+ hp.frequency.value=S.hpOn?S.hp:1;lp.frequency.value=S.lpOn?S.lp:Math.min(20000,ctx.sampleRate/2);
+ T(bs.gain,S.bass);T(ts.gain,S.treb);
+ const L=S.loud?S.lamt:0;T(ldl.gain,L*.9);T(ldh.gain,L*.5);
+ const a=(1+S.wid)/2,b=(1-S.wid)/2,x=S.swap?b:a,y=S.swap?a:b;
+ const sl=S.invL?-1:1,sr=S.invR?-1:1;T(wg[0].gain,x*sl);T(wg[3].gain,x*sr);T(wg[1].gain,y*sl);T(wg[2].gain,y*sr);
+ cmp2.threshold.value=S.dth;cmp2.ratio.value=S.dr;cmp2.attack.value=S.da/1000;cmp2.release.value=S.drel/1000;cmp2.knee.value=S.dk;T(mk.gain,Math.pow(10,S.dmk/20));rvApply(t);proApply(t);cfApply(t);
+}
+const hz=v=>v+' Hz';
+bindS('bass','bass','bassOut',fdb);bindS('treb','treb','trebOut',fdb);bindS('wid','wid','widOut',v=>Math.round(v*100)+'%');bindS('lamt','lamt','lamtOut',fdb);bindS('hp','hp','hpOut',hz);bindS('lp','lp','lpOut',hz);
+['swap','loud','hpOn','lpOn'].forEach(k=>bindC(k,k,()=>{if(ctx)ap()}));
+bindC('dyn','dyn',()=>{if(ctx)wire()});
+bindS('dth','dth','dthOut',fdb);bindS('dr','dr','drOut',v=>v+':1');bindS('da','da','daOut',v=>v+' ms');bindS('drel','drel','drelOut',v=>v+' ms');bindS('dk','dk','dkOut',fdb);bindS('dmk','dmk','dmkOut',fdb);
+function applyG(arr){S.g=arr.map(v=>clamp(Math.round(v/S.step)*S.step));S.g.forEach((v,i)=>setBand(i,v));ps.value='';save()}
+$('tInv').onclick=()=>applyG(S.g.map(v=>-v));
+$('tSm').onclick=()=>applyG(S.g.map((v,i,a)=>(a[Math.max(0,i-1)]+2*v+a[Math.min(a.length-1,i+1)])/4));
+$('tRnd').onclick=()=>applyG(S.g.map(()=>(Math.random()*2-1)*S.range*.6));
+function abUI(){['A','B'].forEach(k=>$('ab'+k).classList.toggle('on',S.cur===k))}
+['A','B'].forEach(k=>$('ab'+k).onclick=()=>{S.ab[S.cur]={g:S.g.slice(),f:freqs().slice()};S.cur=k;const c=S.ab[k];if(c)applyG(rs(c.g,c.f,freqs()));abUI();save()});
+abUI();
+$('expCopy').onclick=async()=>{const t=JSON.stringify(S);$('exp').value=t;try{await navigator.clipboard.writeText(t)}catch(e){$('exp').select()}};
+$('expApply').onclick=()=>{try{Object.assign(S,JSON.parse($('exp').value));save();location.reload()}catch(e){showMsg('That settings text couldn\u2019t be read.')}};
+$('resetAll').onclick=()=>{try{localStorage.removeItem('eq2')}catch(e){}location.reload()};
+let rvOn=false,rvKey='';
+function makeIR(s,d){const sr=ctx.sampleRate,n=Math.max(1,Math.floor(sr*s)),b=ctx.createBuffer(2,n,sr);for(let c=0;c<2;c++){const a=b.getChannelData(c);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,d)}return b}
+function rvApply(t){
+ if(!ctx||!rvConv)return;
+ t=t||ctx.currentTime;
+ const key=S.rvs+'|'+S.rvd;
+ if(S.rv&&key!==rvKey){rvConv.buffer=makeIR(S.rvs,S.rvd);rvKey=key}
+ if(S.rv&&!rvOn){wmerge.connect(rvPre);rvOn=true}
+ else if(!S.rv&&rvOn){try{wmerge.disconnect(rvPre)}catch(e){}rvOn=false}
+ rvPre.delayTime.setTargetAtTime(S.rvp/1000,t,.02);rvDamp.frequency.setTargetAtTime(S.rvf,t,.02);
+ const m=S.rv?S.rvm:0;
+ rvDry.gain.setTargetAtTime(Math.cos(m*Math.PI/2),t,.03);rvWet.gain.setTargetAtTime(Math.sin(m*Math.PI/2),t,.03);
+}
+const RVP={'Small room':{rvs:.6,rvd:3,rvf:6000,rvp:5,rvm:.18},'Studio':{rvs:1,rvd:3,rvf:9000,rvp:10,rvm:.2},'Hall':{rvs:2.8,rvd:2.5,rvf:7000,rvp:25,rvm:.28},'Cathedral':{rvs:5.5,rvd:2,rvf:5000,rvp:45,rvm:.35},'Plate':{rvs:1.8,rvd:1.6,rvf:14000,rvp:0,rvm:.3}};
+const rvR=[];
+function rvBind(key,f){const e=$(key),o=$(key+'Out');e.value=S[key];const sh=()=>{o.textContent=f(S[key])};sh();e.oninput=()=>{S[key]=+e.value;sh();$('rvpre').value='';if(key!=='rvs'&&key!=='rvd')rvApply();save()};e.onchange=()=>{rvApply();save()};rvR.push(()=>{e.value=S[key];sh()})}
+rvBind('rvm',v=>Math.round(v*100)+'%');rvBind('rvs',v=>v+' s');rvBind('rvd',v=>v);rvBind('rvf',v=>v+' Hz');rvBind('rvp',v=>v+' ms');
+$('rvpre').onchange=e=>{const p=RVP[e.target.value];if(!p)return;Object.assign(S,p);rvR.forEach(f=>f());rvApply();save()};
+bindC('rv','rv',()=>rvApply());
+let satKey=-1,dlOn=false,mL=0,mR=0,pbL,pbR;const mLe=$('mL'),mRe=$('mR');
+function satCurve(d){const n=2048,c=new Float32Array(n),g=1+d*8,nm=Math.tanh(g);for(let i=0;i<n;i++){const x=i*2/(n-1)-1;c[i]=Math.tanh(x*g)/nm}return c}
+function proApply(t){
+ const T=(p,v)=>p.setTargetAtTime(v,t,.02);
+ pq.forEach((n,i)=>{const b=S.pq[i];n.type=b.on?b.t:'peaking';n.frequency.value=b.f;n.Q.value=b.q;T(n.gain,b.on?b.g:0)});
+ if(S.drv!==satKey){shp.curve=S.drv>0?satCurve(S.drv):null;satKey=S.drv}
+ const m=S.drv>0?S.satm:0;T(sdry.gain,1-m);T(swet.gain,m);T(drvG.gain,1);
+ if(S.dl&&!dlOn){wmerge.connect(dl);dlOn=true}else if(!S.dl&&dlOn){try{wmerge.disconnect(dl)}catch(e){}dlOn=false}
+ dl.delayTime.setTargetAtTime(S.dlt/1000,t,.05);T(dfb.gain,S.dlf);dfl.frequency.value=S.dlc;T(dwet.gain,S.dl?S.dlm:0);
+}
+const f2s=f=>Math.round(1000*Math.log(f/20)/Math.log(1000)),s2f=v=>Math.round(20*Math.pow(1000,v/1000));
+S.pq.forEach((b,i)=>{
+ const d=document.createElement('div');d.className='opts pq';
+ d.innerHTML='<label class="chk"><input type="checkbox" class="on"> Band '+(i+1)+' on</label><label>Type<select class="t"><option value="lowshelf">Low shelf</option><option value="peaking">Bell</option><option value="highshelf">High shelf</option><option value="notch">Notch</option><option value="highpass">High-pass</option><option value="lowpass">Low-pass</option></select></label><label>Frequency <output class="fo"></output><input type="range" class="f" min="0" max="1000"></label><label>Gain <output class="go"></output><input type="range" class="g" min="-18" max="18" step="0.5"></label><label>Q <output class="qo"></output><input type="range" class="q" min="0.2" max="10" step="0.1"></label>';
+ const q=s=>d.querySelector(s);
+ const sh=()=>{q('.fo').textContent=b.f>=1000?(b.f/1000).toFixed(1)+' kHz':b.f+' Hz';q('.go').textContent=fdb(b.g);q('.qo').textContent=b.q};
+ q('.on').checked=b.on;q('.t').value=b.t;q('.f').value=f2s(b.f);q('.g').value=b.g;q('.q').value=b.q;sh();
+ const up=()=>{b.on=q('.on').checked;b.t=q('.t').value;b.f=s2f(+q('.f').value);b.g=+q('.g').value;b.q=+q('.q').value;sh();if(ctx)proApply(ctx.currentTime);save()};
+ d.addEventListener('input',up);d.addEventListener('change',up);$('pqBox').appendChild(d);
+});
+bindS('drv','drv','drvOut',v=>Math.round(v*100)+'%');bindS('satm','satm','satmOut',v=>Math.round(v*100)+'%');
+bindS('dlt','dlt','dltOut',v=>v+' ms');bindS('dlf','dlf','dlfOut',v=>Math.round(v*100)+'%');bindS('dlc','dlc','dlcOut',v=>v+' Hz');bindS('dlm','dlm','dlmOut',v=>Math.round(v*100)+'%');
+['dl','invL','invR','mute'].forEach(k=>bindC(k,k,()=>{if(ctx)ap()}));
+let cfOn=false;
+function cfApply(t){
+ if(S.cf&&!cfOn){wmerge.connect(cfs);cfOn=true}else if(!S.cf&&cfOn){try{wmerge.disconnect(cfs)}catch(e){}cfOn=false}
+ cfg.gain.setTargetAtTime(S.cf?S.cfa:0,t,.03);cfl.forEach(f=>{f.frequency.value=S.cff});
+}
+bindS('cfa','cfa','cfaOut',v=>Math.round(v/.6*100)+'%');bindS('cff','cff','cffOut',v=>v+' Hz');bindC('cf','cf',()=>{if(ctx)ap()});
+function noiseBuf(pink){const n=ctx.sampleRate*2,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;if(pink){b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}else d[i]=w}return b}
+function genStop(){try{if(gSrc){gSrc.stop();gSrc.disconnect()}if(gG)gG.disconnect()}catch(e){}gSrc=null;gG=null}
+$('gen').onchange=()=>{
+ genStop();const k=$('gen').value;if(!k)return;
+ if(!ctx){$('gen').value='';showMsg('Press Start first, then use the test signal.');return}
+ gG=ctx.createGain();gG.gain.value=Math.pow(10,$('glv').value/20);gG.connect(pre);
+ if(k==='sine'){gSrc=ctx.createOscillator();gSrc.frequency.value=s2f(+$('gfq').value)}
+ else{gSrc=ctx.createBufferSource();gSrc.buffer=noiseBuf(k==='pink');gSrc.loop=true}
+ gSrc.connect(gG);gSrc.start();
+};
+$('gfq').oninput=e=>{const f=s2f(+e.target.value);$('gfqOut').textContent=f+' Hz';if(gSrc&&gSrc.frequency)gSrc.frequency.setTargetAtTime(f,ctx.currentTime,.02)};
+$('glv').oninput=e=>{$('glvOut').textContent=e.target.value+' dB';if(gG)gG.gain.setTargetAtTime(Math.pow(10,e.target.value/20),ctx.currentTime,.02)};
+$('gfqOut').textContent=s2f(333)+' Hz';$('glvOut').textContent='-30 dB';
+let slT=null,slI=null;
+function slCancel(){clearTimeout(slT);clearInterval(slI);slT=slI=null;$('slInfo').textContent=''}
+$('slGo').onclick=()=>{
+ slCancel();const m=+$('slMin').value;if(!m)return;const end=Date.now()+m*60000;
+ $('slInfo').textContent='Fades out in '+m+' min';
+ slI=setInterval(()=>{$('slInfo').textContent='Fades out in '+Math.max(1,Math.ceil((end-Date.now())/60000))+' min'},5000);
+ slT=setTimeout(()=>{
+  if(ctx){const t=ctx.currentTime;outG.gain.cancelScheduledValues(t);outG.gain.setValueAtTime(outG.gain.value,t);outG.gain.linearRampToValueAtTime(0,t+10)}
+  setTimeout(()=>{S.mute=true;$('mute').checked=true;save();slCancel();$('slInfo').textContent='Faded out. Output is muted.'},10500);
+ },m*60000);
+};
+$('slStop').onclick=slCancel;
+const secs=[...document.querySelectorAll('.card')].filter(c=>c.firstElementChild&&c.firstElementChild.tagName==='STRONG');
+secs.forEach(c=>{const h=c.firstElementChild;h.classList.add('sec');h.onclick=()=>c.classList.toggle('col')});
+let allCol=false;$('colAll').onclick=e=>{allCol=!allCol;secs.forEach(c=>c.classList.toggle('col',allCol));e.target.textContent=allCol?'Expand sections':'Collapse sections'};
+buildBands();applyLook();loop();
+</script>
+<script src="site.js" data-page="Equaliser · V4"></script>
+</body>
+</html>
