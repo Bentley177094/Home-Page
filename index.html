@@ -1,153 +1,125 @@
-<!DOCTYPE html>
-<html lang="en" data-hub-home>
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#121314">
-<title>My Hub</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<title>Bentley O’Sullivan — developer portfolio</title>
+<meta name="claude:search" content="Terminal-style developer portfolio for Bentley O’Sullivan. Visitors type commands or tap buttons to see projects, skills and contact details. A dark command-line window with amber prompts.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<script>
+//Note to self - Edit Below\\
+const CONFIG = {
+  name: "Bentley O’Sullivan",
+  user: "Bentley",
+  tagline: "Developer, Professional Sailor. I'm a Part-time Developer specialising in Websites & Apps with mobile and PC. I'm also headed to the ILCA Youth World Championships in January 2027!",
+  discord: "Bentley (Username: B3ntley)",
+  email: "bentley.osullivan1@gmail.com",            // leave empty to hide
+  accent: "#ffb454",
+  skills: ["TypeScript", "React", "Next.js", "Supabase", "Vercel", "HTML", "CSS", "TailwindCSS", "C++"],
+  // screenshot: an image path such as "shots/storm.png" (for your own hosting) or a data: URI
+  projects: [
+    { name: "Project: Stormfront", type: "Project", about: "A Music mixer for Web and PC, Allowing users to change a EQ, Filters, Reverb ECT", screenshot: "", link: "https://www.stormfront.tech/" },
+    { name: "Motorbike app", type: "Phone App", about: "A motorbike app for my phone.", screenshot: "", link: "" },
+    { name: "Tidewise", type: "App", about: "Surf, tide, and wind forecasts for Sailors", screenshot: "", link: "" },
+    { name: "Twilight Games", type: "website", about: "Game store website with accounts and a language picker, built with Next.js and Supabase.", screenshot: "", link: "https://store.twilightlauncher.com" }
+  ]
+};
+//End Editing\\
+</script>
 <style>
-:root{
-  --bg:#121314; --panel:#1a1c1d; --panel-2:#212425; --line:#2d3032;
-  --grid:rgba(40,150,205,.10); --grid-major:rgba(40,150,205,.2);
-  --ink:#e9ebec; --muted:#8b9296; --lime:#b8ff3c; --on-lime:#121314;
-  color-scheme:dark;
-}
-*,*::before,*::after{box-sizing:border-box}
-html{background:var(--bg)}
-body{
-  margin:0; min-height:100vh; color:var(--ink); background:transparent;
-  font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  font-size:1.0625rem; line-height:1.6;
-  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
-}
-body::before{
-  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
-  background-image:
-    linear-gradient(var(--grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--grid-major) 1px,transparent 1px),
-    linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-  background-size:224px 224px,224px 224px,56px 56px,56px 56px;
-  -webkit-mask-image:radial-gradient(ellipse at 70% 15%,#000 0%,rgba(0,0,0,.3) 75%);
-  mask-image:radial-gradient(ellipse at 70% 15%,#000 0%,rgba(0,0,0,.3) 75%);
-}
-a{color:inherit}
-:focus-visible{outline:3px solid var(--lime); outline-offset:3px}
-::selection{background:var(--lime); color:var(--on-lime)}
-
-.bar{display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;
-  padding:1.25rem clamp(1.25rem,5vw,4rem); border-bottom:1px solid var(--line)}
-.mark{font-weight:800; font-stretch:125%; text-decoration:none; letter-spacing:-.01em}
-.mark i{display:inline-block; width:.6em; height:.6em; background:var(--lime); margin-right:.55em}
-.tag{color:var(--muted); font-size:.9rem}
-
-main{width:100%; max-width:80rem; margin:0 auto; padding:clamp(2.5rem,7vw,5.5rem) clamp(1.25rem,5vw,4rem)}
-
-h1{font-weight:900; font-stretch:125%; line-height:.9; letter-spacing:-.045em; margin:0 0 1.75rem;
-  font-size:clamp(2.6rem,10vw,7.5rem); overflow-wrap:anywhere}
-h1 .dot{color:var(--lime)}
-.intro{font-size:clamp(1.1rem,2.2vw,1.4rem); line-height:1.45; max-width:36ch; margin:0; color:#c5cacd}
-
-section{margin-top:clamp(3rem,7vw,5.5rem)}
-.head{display:flex; justify-content:space-between; align-items:baseline; gap:1rem;
-  padding-bottom:1rem; border-bottom:1px solid var(--line); margin-bottom:1.25rem}
-h2{font-size:clamp(1.3rem,3vw,1.9rem); font-weight:800; font-stretch:112%; letter-spacing:-.02em; line-height:1.1; margin:0}
-.count{color:var(--muted); font-size:.95rem}
-
-/* featured */
-.feature{display:flex; justify-content:space-between; align-items:flex-end; gap:2rem; flex-wrap:wrap;
-  min-height:14rem; padding:clamp(1.5rem,4vw,2.5rem); text-decoration:none;
-  background:var(--panel); border:1px solid var(--line); transition:border-color .2s,background .2s}
-.feature h3{margin:0 0 .5rem; font-size:clamp(2rem,6vw,4.25rem); font-weight:900; font-stretch:125%; letter-spacing:-.04em; line-height:1}
-.feature p{margin:0; color:var(--muted); max-width:34ch}
-.go{flex:none; width:4.5rem; height:4.5rem; display:grid; place-items:center; border:2px solid var(--lime); color:var(--lime);
-  transition:background .2s,color .2s}
-.go svg{width:1.8rem; height:1.8rem; transition:transform .2s}
-.feature:hover{border-color:var(--lime); background:var(--panel-2)}
-.feature:hover .go{background:var(--lime); color:var(--on-lime)}
-.feature:hover .go svg{transform:translate(2px,-2px)}
-
-/* equaliser versions */
-.versions{list-style:none; margin:0; padding:0; display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr))}
-.v{position:relative; display:flex; flex-direction:column; justify-content:space-between; gap:2.5rem; min-height:12rem; height:100%;
-  padding:1.25rem; text-decoration:none; background:var(--panel); border:1px solid var(--line); transition:border-color .2s,background .2s}
-.v .num{font-size:clamp(2.4rem,5vw,3.4rem); font-weight:900; font-stretch:125%; letter-spacing:-.04em; line-height:1}
-.v .lbl{display:block; color:var(--muted); font-size:.95rem; margin-top:.35rem}
-.v:hover{border-color:var(--lime); background:var(--panel-2)}
-.v:hover .lbl{color:var(--lime)}
-.badge{position:absolute; top:1.25rem; right:1.25rem; background:var(--lime); color:var(--on-lime); font-size:.8rem; font-weight:700; padding:.1rem .55rem}
-
-.eq{display:flex; align-items:flex-end; gap:3px; height:1.75rem}
-.eq i{display:block; width:4px; height:100%; background:var(--lime); transform-origin:bottom; transform:scaleY(.3);
-  animation:eq 1.1s ease-in-out infinite alternate}
-.eq i:nth-child(2){animation-duration:.8s; animation-delay:-.3s}
-.eq i:nth-child(3){animation-duration:1.3s; animation-delay:-.6s}
-.eq i:nth-child(4){animation-duration:.9s; animation-delay:-.2s}
-.eq i:nth-child(5){animation-duration:1.2s; animation-delay:-.8s}
-.v:hover .eq i{animation-duration:.5s}
-@keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
-
-footer{display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-top:clamp(3rem,7vw,5rem);
-  padding-top:1.25rem; border-top:1px solid var(--line); color:var(--muted); font-size:.9rem}
-
-@media (prefers-reduced-motion:reduce){
-  *{transition:none!important}
-  .eq i{animation:none; transform:scaleY(.6)}
-}
+:root{--page:#dfe3ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#080a12}}
+:root[data-theme="dark"]{--page:#080a12}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page);padding:clamp(.5rem,3vw,2.5rem);font:400 .95rem/1.7 "JetBrains Mono",ui-monospace,monospace}
+.win{max-width:54rem;margin:auto;background:#151a2e;color:#d9dee9;border:1px solid #333c63;border-radius:12px;overflow:hidden;box-shadow:0 1.5rem 4rem #0006}
+.bar{display:flex;gap:.45rem;align-items:center;padding:.6rem 1rem;background:#222949;color:#aab3d0;font-size:.8rem}
+.bar i{width:.7rem;height:.7rem;border-radius:50%;background:#ff6a6a}.bar i+i{background:#ffd166}.bar i+i+i{background:#7bd88f;margin-right:.6rem}
+main{padding:1.25rem;overflow-wrap:anywhere}
+.cmd,h1,h2,.prompt{color:var(--accent)}.cmd{margin-top:1.25rem}
+h1{font-size:clamp(1.7rem,7vw,3.2rem);line-height:1.2}h2{font-size:1rem}
+.dim{color:#98a2c3}a{color:#5ccfe6}
+.project{border-left:2px solid #333c63;padding-left:1rem;margin:.8rem 0}
+.project img{display:block;max-width:100%;max-height:22rem;margin-top:.5rem;border-radius:8px}
+.row{display:flex;gap:.6rem;margin-top:1.25rem}
+input{flex:1;min-width:0;background:none;border:0;border-bottom:1px solid #333c63;color:inherit;font:inherit;caret-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+button{font:inherit;font-size:.85rem;background:none;color:#d9dee9;border:1px solid #47528a;border-radius:6px;padding:.4rem .8rem;cursor:pointer}
+button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
-
-<header class="bar">
-  <a class="mark" href="#"><i></i>My Hub</a>
-  <span class="tag">Personal website · Project hub</span>
-</header>
-
+<div class="win">
+<div class="bar" id="title"><i></i><i></i><i></i></div>
 <main>
-  <div>
-    <h1>Welcome to<br>my hub<span class="dot">.</span></h1>
-    <p class="intro">A central place for my projects, experiments and tools. Choose a page below to get started.</p>
-  </div>
-
-  <section aria-labelledby="portfolio-heading">
-    <div class="head"><h2 id="portfolio-heading">Featured</h2><span class="count">1 page</span></div>
-    <a class="feature" href="portfolio.html">
-      <div>
-        <h3>My Portfolio</h3>
-        <p>Explore my work, projects and things I’ve built.</p>
-      </div>
-      <span class="go" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"><path d="M6 18L18 6M8 6h10v10"/></svg>
-      </span>
-    </a>
-  </section>
-
-  <section aria-labelledby="equaliser-heading">
-    <div class="head"><h2 id="equaliser-heading">Spotify Web Equaliser</h2><span class="count">5 versions</span></div>
-    <ul class="versions">
-      <li><a class="v" href="Web%20Equaliser%20for%20Spotify.html">
-        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <span><span class="num">V1</span><span class="lbl">Equaliser · V1</span></span></a></li>
-      <li><a class="v" href="Web%20Equaliser%20for%20Spotify%20(1).html">
-        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <span><span class="num">V2</span><span class="lbl">Equaliser · V2</span></span></a></li>
-      <li><a class="v" href="Web%20Equaliser%20for%20Spotify%20(2).html">
-        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <span><span class="num">V3</span><span class="lbl">Equaliser · V3</span></span></a></li>
-      <li><a class="v" href="Web%20Equaliser%20for%20Spotify%20(3).html">
-        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <span><span class="num">V4</span><span class="lbl">Equaliser · V4</span></span></a></li>
-      <li><a class="v" href="Web%20Equaliser%20for%20Spotify%20(4).html">
-        <span class="badge">Latest</span>
-        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <span><span class="num">V5</span><span class="lbl">Equaliser · V5</span></span></a></li>
-    </ul>
-  </section>
-
-  <footer><span>My Hub</span><span>All projects in one place.</span></footer>
+<div id="out" aria-live="polite"></div>
+<form class="row" id="form"><label class="prompt" for="in">$</label><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type help"></form>
+<div class="chips" id="chips"></div>
 </main>
+</div>
+<script>
+const $ = id => document.getElementById(id), out = $('out'), input = $('in');
+document.documentElement.style.setProperty('--accent', CONFIG.accent);
+$('title').append(CONFIG.user + '@portfolio: ~');
 
-<script src="site.js"></script>
+function add(tag, text = '', cls = '', parent = out) {
+  const el = document.createElement(tag);
+  el.textContent = text; el.className = cls;
+  parent.append(el);
+  return el;
+}
+function project(p) {
+  const box = add('div', '', 'project');
+  add('h2', p.name, '', box);
+  add('p', '[' + p.type + ']', 'dim', box);
+  add('p', p.about, '', box);
+  if (p.screenshot) { const img = add('img', '', '', box); img.src = p.screenshot; img.alt = p.name + ' screenshot'; }
+  if (p.link) add('a', p.link, '', box).href = p.link;
+}
+const commands = {
+  whoami() { add('h1', CONFIG.name); add('p', CONFIG.tagline); },
+  projects() { CONFIG.projects.forEach(project); },
+  skills() { add('p', CONFIG.skills.join('  |  ')); },
+  contact() {
+    add('p', 'discord: ' + CONFIG.discord);
+    if (CONFIG.email) add('p', 'email: ' + CONFIG.email);
+    const b = add('button', 'Copy Discord username');
+    b.onclick = async () => {
+      try { await navigator.clipboard.writeText(CONFIG.discord); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Select the name above to copy it'; }
+    };
+  },
+  help() { add('p', 'Commands: ' + Object.keys(commands).join(', ') + ', open <name>'); },
+  clear() { out.replaceChildren(); }
+};
+const past = []; let at = 0;
+function run(raw) {
+  const text = raw.trim(), lower = text.toLowerCase();
+  if (!text) return;
+  past.push(text); at = past.length;
+  add('p', '$ ' + text, 'cmd');
+  if (lower.startsWith('open ')) {
+    const found = CONFIG.projects.find(p => p.name.toLowerCase().includes(lower.slice(5)));
+    found ? project(found) : add('p', 'No project by that name. Try: projects');
+  } else if (Object.hasOwn(commands, lower)) commands[lower]();
+  else add('p', 'Unknown command. Type help.');
+}
+['whoami', 'projects', 'skills', 'contact'].forEach(run);
+past.length = at = 0;
+
+$('form').onsubmit = e => { e.preventDefault(); run(input.value); input.value = ''; input.scrollIntoView({ block: 'nearest' }); };
+input.onkeydown = e => {
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    at = Math.max(0, Math.min(past.length, at + (e.key === 'ArrowUp' ? -1 : 1)));
+    input.value = past[at] || '';
+  } else if (e.key === 'Tab' && input.value && !e.shiftKey) {
+    const match = Object.keys(commands).find(c => c.startsWith(input.value));
+    if (match && match !== input.value) { e.preventDefault(); input.value = match; }
+  }
+};
+for (const name of Object.keys(commands))
+  add('button', name, '', $('chips')).onclick = () => { run(name); input.scrollIntoView({ block: 'nearest' }); };
+</script>
 </body>
 </html>
